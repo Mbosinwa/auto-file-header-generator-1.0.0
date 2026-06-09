@@ -333,26 +333,30 @@ function render(lines, style) {
 /* =========================
    INSERT HEADER
 ========================= */
-function insertHeader(editor, config) {
-  const doc = editor.document;
+function insertHeader(editor) {
+  const doc      = editor.document;
+  const vsConfig = vscode.workspace.getConfiguration('fileHeaderGenerator');
+  const resolved = resolveConfig(vsConfig);
 
+  if (resolved.excludeLanguages.includes(doc.languageId)) return;
   if (doc.getText().trim() !== '') return;
   if (hasHeader(doc)) return;
 
-  const header = buildHeader(doc, config);
+  const header = buildHeader(doc, resolved);
   if (!header) return;
 
-  editor.edit(edit =>
-    edit.insert(new vscode.Position(0, 0), header)
-  );
+  const firstLine = doc.lineCount > 0 ? doc.lineAt(0).text : '';
+  const insertPos = firstLine.startsWith('#!')
+    ? new vscode.Position(1, 0)
+    : new vscode.Position(0, 0);
+
+  editor.edit(edit => edit.insert(insertPos, header));
 }
 
 /* =========================
    ACTIVATE
 ========================= */
 function activate(context) {
-  const config = vscode.workspace.getConfiguration('fileHeaderGenerator');
-
   // MANUAL COMMAND
   const cmd = vscode.commands.registerCommand(
     'fileHeaderGenerator.insertHeader',
@@ -360,7 +364,7 @@ function activate(context) {
       const editor = vscode.window.activeTextEditor;
       if (!editor) return;
 
-      insertHeader(editor, config);
+      insertHeader(editor);
     }
   );
 
@@ -377,7 +381,7 @@ function activate(context) {
 
       if (!editor) return;
 
-      insertHeader(editor, config);
+      insertHeader(editor);
     }, 150);
   });
 
