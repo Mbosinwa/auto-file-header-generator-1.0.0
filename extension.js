@@ -280,7 +280,7 @@ function resolveCustomTemplate(template, resolved, filename, dateStr, style) {
     .replace(/\{\{description\}\}/g, 'TODO: Add description')
     .replace(/\{\{company\}\}/g,     resolved.companyName);
 
-  const lines   = result.split('\\n');
+  const lines   = result.split('\n');
   const isBlock = style.start !== style.middle;
 
   if (isBlock) {
