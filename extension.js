@@ -188,7 +188,7 @@ function findDateLineEdit(document, dateStr) {
     if (!lineText.includes('@modified') && !lineText.includes('@date')) continue;
 
     const match = lineText.match(
-      /(\w{3}\s+\d{2},\s+\d{4},?\s+\d{2}:\d{2}\s+[AP]M|\d{4}[-/]\d{2}[-/]\d{2}(?:\s+\d{2}:\d{2}\s+[AP]M)?|\d{2}[/]\d{2}[/]\d{4})/
+      /(\w{3}\s+\d{2},\s+\d{4}[^0-9]+\d{2}:\d{2}\s+[AP]M|\d{4}[-/]\d{2}[-/]\d{2}(?:\s+\d{2}:\d{2}\s+[AP]M)?|\d{2}[/]\d{2}[/]\d{4})/
     );
     if (match) {
       const startIdx = match.index;
