@@ -149,17 +149,6 @@ function getPackageName(languageId, workspace) {
 }
 
 /* =========================
-   CONFIG HELPER
-========================= */
-function cfg(config, key, fallback = '') {
-  const value = config.get(`fileHeaderGenerator.${key}`);
-  if (value !== undefined && value !== null && value !== '') {
-    return value;
-  }
-  return fallback;
-}
-
-/* =========================
    DATE
 ========================= */
 function formatDate(date, format) {
