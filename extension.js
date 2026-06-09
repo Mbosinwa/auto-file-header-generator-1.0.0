@@ -162,15 +162,69 @@ function cfg(config, key, fallback = '') {
 /* =========================
    DATE
 ========================= */
-function formatDate(date) {
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
+function formatDate(date, format) {
+  const year  = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day   = String(date.getDate()).padStart(2, '0');
+
+  switch (format) {
+    case 'MM/DD/YYYY': return `${month}/${day}/${year}`;
+    case 'DD/MM/YYYY': return `${day}/${month}/${year}`;
+    case 'YYYY/MM/DD': return `${year}/${month}/${day}`;
+    case 'MMM DD, YYYY hh:mm AM/PM':
+      return date.toLocaleString('en-US', {
+        month: 'short', day: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true,
+      });
+    case 'YYYY-MM-DD hh:mm AM/PM': {
+      const time = date.toLocaleTimeString('en-US', {
+        hour: '2-digit', minute: '2-digit', hour12: true,
+      });
+      return `${year}-${month}-${day} ${time}`;
+    }
+    case 'YYYY-MM-DD':
+    default:
+      return `${year}-${month}-${day}`;
+  }
+}
+
+/* =========================
+   DATE LINE EDIT
+========================= */
+function findDateLineEdit(document, dateStr) {
+  const linesToCheck = Math.min(document.lineCount, 15);
+  for (let i = 0; i < linesToCheck; i++) {
+    const lineText = document.lineAt(i).text;
+    if (lineText.includes('@created')) continue;
+    if (!lineText.includes('@modified') && !lineText.includes('@date')) continue;
+
+    const match = lineText.match(
+      /(\w{3}\s+\d{2},\s+\d{4}\s+\d{2}:\d{2}\s+[AP]M|\d{4}[-/]\d{2}[-/]\d{2}(?:\s+\d{2}:\d{2}\s+[AP]M)?|\d{2}[/]\d{2}[/]\d{4})/
+    );
+    if (match) {
+      const startIdx = lineText.indexOf(match[0]);
+      const range    = new vscode.Range(i, startIdx, i, startIdx + match[0].length);
+      return new vscode.TextEdit(range, dateStr);
+    }
+  }
+  return null;
+}
+
+/* =========================
+   FILE LINE EDIT
+========================= */
+function findFileLineEdit(document, newName) {
+  const linesToCheck = Math.min(document.lineCount, 10);
+  for (let i = 0; i < linesToCheck; i++) {
+    const lineText = document.lineAt(i).text;
+    const match    = lineText.match(/@file\s+(\S+)/);
+    if (match) {
+      const startIdx = lineText.indexOf(match[1]);
+      const range    = new vscode.Range(i, startIdx, i, startIdx + match[1].length);
+      return new vscode.TextEdit(range, newName);
+    }
+  }
+  return null;
 }
 
 /* =========================
