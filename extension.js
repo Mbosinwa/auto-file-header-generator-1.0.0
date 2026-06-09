@@ -357,37 +357,87 @@ function insertHeader(editor) {
    ACTIVATE
 ========================= */
 function activate(context) {
-  // MANUAL COMMAND
-  const cmd = vscode.commands.registerCommand(
+
+  // MANUAL INSERT — re-reads config on each call (BUG-5 fix)
+  const insertCmd = vscode.commands.registerCommand(
     'fileHeaderGenerator.insertHeader',
     () => {
       const editor = vscode.window.activeTextEditor;
-      if (!editor) return;
-
+      if (!editor) {
+        vscode.window.showWarningMessage('No active editor found.');
+        return;
+      }
       insertHeader(editor);
     }
   );
 
-  // AUTO INSERT (FIXED + STABLE)
-  const auto = vscode.workspace.onDidOpenTextDocument(doc => {
-    const config = vscode.workspace.getConfiguration('fileHeaderGenerator');
-
-    if (!config.get('autoInsertOnCreate')) return;
-
-    setTimeout(() => {
-      const editor = vscode.window.visibleTextEditors.find(
-        e => e.document === doc
-      );
-
+  // UPDATE DATE — restored (BUG-2 fix)
+  const updateCmd = vscode.commands.registerCommand(
+    'fileHeaderGenerator.updateDate',
+    () => {
+      const editor = vscode.window.activeTextEditor;
       if (!editor) return;
 
+      const vsConfig = vscode.workspace.getConfiguration('fileHeaderGenerator');
+      const resolved = resolveConfig(vsConfig);
+      const dateStr  = formatDate(new Date(), resolved.dateFormat);
+      const edit     = findDateLineEdit(editor.document, dateStr);
+
+      if (edit) {
+        editor.edit(editBuilder => editBuilder.replace(edit.range, edit.newText));
+        vscode.window.showInformationMessage('Last modified date updated.');
+      } else {
+        vscode.window.showWarningMessage('No @modified or @date field found in header.');
+      }
+    }
+  );
+
+  // AUTO INSERT — uri.scheme guard + excludeLanguages (BUG-4 fix)
+  const autoInsert = vscode.workspace.onDidOpenTextDocument(doc => {
+    const vsConfig = vscode.workspace.getConfiguration('fileHeaderGenerator');
+    if (!vsConfig.get('autoInsertOnCreate')) return;
+    if (doc.uri.scheme !== 'untitled' && doc.getText().trim() !== '') return;
+
+    setTimeout(() => {
+      const editor = vscode.window.visibleTextEditors.find(e => e.document === doc);
+      if (!editor) return;
       insertHeader(editor);
     }, 150);
   });
 
-  context.subscriptions.push(cmd, auto);
+  // AUTO UPDATE @modified ON SAVE
+  const autoUpdate = vscode.workspace.onWillSaveTextDocument(event => {
+    const vsConfig = vscode.workspace.getConfiguration('fileHeaderGenerator');
+    if (!vsConfig.get('autoUpdateDate')) return;
+    if (!hasHeader(event.document)) return;
+
+    const resolved = resolveConfig(vsConfig);
+    const dateStr  = formatDate(new Date(), resolved.dateFormat);
+    const edit     = findDateLineEdit(event.document, dateStr);
+    if (edit) event.waitUntil(Promise.resolve([edit]));
+  });
+
+  // AUTO UPDATE @file ON RENAME
+  const autoRename = vscode.workspace.onDidRenameFiles(async event => {
+    for (const { newUri } of event.files) {
+      const newName = path.basename(newUri.fsPath);
+      try {
+        const doc  = await vscode.workspace.openTextDocument(newUri);
+        const edit = findFileLineEdit(doc, newName);
+        if (!edit) continue;
+
+        const wsEdit = new vscode.WorkspaceEdit();
+        wsEdit.set(newUri, [edit]);
+        await vscode.workspace.applyEdit(wsEdit);
+      } catch { }
+    }
+  });
+
+  context.subscriptions.push(insertCmd, updateCmd, autoInsert, autoUpdate, autoRename);
 }
 
-function deactivate() {}
+function deactivate() {
+  gitWarnedThisSession = false;
+}
 
 module.exports = { activate, deactivate };
