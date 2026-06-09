@@ -245,49 +245,70 @@ function hasHeader(doc) {
 /* =========================
    HEADER BUILDER
 ========================= */
-function buildHeader(doc, config) {
-  const workspace = getWorkspaceFolder(doc);
-  if (!workspace) return null;
-
-  const filename = path.basename(doc.uri.fsPath);
-  const style = COMMENT_STYLES[doc.languageId] || COMMENT_STYLES.default;
-
-  const packageName = getPackageName(doc.languageId, workspace);
-
-  // Git + Config fallback chain
-  const gitName = getGitAuthor();
-  const gitEmail = getGitEmail();
-
-  const configAuthor = cfg(config, 'author');
-  const configEmail = cfg(config, 'email');
-
-  const author = configAuthor || gitName || 'Unknown';
-  const email = configEmail || gitEmail || 'unknown@email.com';
-
-  const license = cfg(config, 'license', 'MIT');
-  const company = cfg(config, 'companyName', '');
-  const includeDesc = cfg(config, 'includeDescription', true);
-
+function buildDefaultHeader(resolved, filename, style, dateStr, packageName) {
+  const year  = new Date().getFullYear();
   const lines = [];
 
-  lines.push(`@package ${packageName} (${new Date().getFullYear()})`);
+  lines.push(`@package ${packageName} (${year})`);
   lines.push(`@file    ${filename}`);
-  lines.push(`@author  ${author} <${email}>`);
-  lines.push(`@license ${license}`);
+  lines.push(`@author  ${resolved.author} <${resolved.email}>`);
+  lines.push(`@license ${resolved.license}`);
 
-  if (company) {
-    lines.push(`@copyright ${new Date().getFullYear()} ${company}`);
+  if (resolved.companyName) {
+    lines.push(`@copyright ${year} ${resolved.companyName}`);
   }
 
-  if (includeDesc) {
+  if (resolved.includeDescription) {
     lines.push('');
     lines.push('@description TODO: Add description');
   }
 
   lines.push('');
-  lines.push(`@created ${formatDate(new Date())}`);
+  lines.push(`@created  ${dateStr}`);
+  lines.push(`@modified ${dateStr}`);
 
   return render(lines, style);
+}
+
+function resolveCustomTemplate(template, resolved, filename, dateStr, style) {
+  const result = template
+    .replace(/\{\{author\}\}/g,      resolved.author)
+    .replace(/\{\{email\}\}/g,       resolved.email)
+    .replace(/\{\{date\}\}/g,        dateStr)
+    .replace(/\{\{license\}\}/g,     resolved.license)
+    .replace(/\{\{filename\}\}/g,    filename)
+    .replace(/\{\{description\}\}/g, 'TODO: Add description')
+    .replace(/\{\{company\}\}/g,     resolved.companyName);
+
+  const lines   = result.split('\\n');
+  const isBlock = style.start !== style.middle;
+
+  if (isBlock) {
+    return [
+      style.start,
+      ...lines.map(l => `${style.middle} ${l}`),
+      style.end,
+      '',
+      ''
+    ].join('\n');
+  }
+  return lines.map(l => `${style.single} ${l}`).join('\n') + '\n\n';
+}
+
+function buildHeader(doc, resolved) {
+  const workspace = getWorkspaceFolder(doc);
+  if (!workspace) return null;
+
+  const filename    = path.basename(doc.uri.fsPath);
+  const style       = COMMENT_STYLES[doc.languageId] || COMMENT_STYLES.default;
+  const dateStr     = formatDate(new Date(), resolved.dateFormat);
+  const packageName = getPackageName(doc.languageId, workspace);
+
+  if (resolved.customTemplate) {
+    return resolveCustomTemplate(resolved.customTemplate, resolved, filename, dateStr, style);
+  }
+
+  return buildDefaultHeader(resolved, filename, style, dateStr, packageName);
 }
 
 /* =========================
