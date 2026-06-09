@@ -1,9 +1,9 @@
 {
-	"name": "m27-file-header-generator",
-	"displayName": "File Header Generator - Auto Insert Header Comments",
+	"name": "auto-file-header-generator",
+	"displayName": "Smart File Header Generator - Auto Insert Header Comments",
 	"description": "Automatically insert header comments when creating new files. Supports 20+ languages with correct comment syntax (// # -- /* */ etc). Customizable templates with author, date, license, and description fields.",
 	"version": "1.0.0",
-	"publisher": "miccho27",
+	"publisher": "mbosinwa",
 	"engines": {
 		"vscode": "^1.80.0"
 	},
@@ -32,7 +32,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/tmizuno27/claude-code"
+		"url": "https://github.com/mbosinwa/auto-file-header-generator"
 	},
 	"activationEvents": [
 		"onStartupFinished"
@@ -41,12 +41,12 @@
 	"contributes": {
 		"commands": [
 			{
-				"command": "fileHeaderGenerator.insertHeader",
+				"command": "smartFileHeaderGenerator.insertHeader",
 				"title": "Insert File Header",
 				"category": "File Header"
 			},
 			{
-				"command": "fileHeaderGenerator.updateDate",
+				"command": "smartFileHeaderGenerator.updateDate",
 				"title": "Update Last Modified Date",
 				"category": "File Header"
 			}
@@ -54,32 +54,38 @@
 		"configuration": {
 			"title": "File Header Generator",
 			"properties": {
-				"fileHeaderGenerator.author": {
+				"smartFileHeaderGenerator.author": {
+					"order": 1,
 					"type": "string",
 					"default": "",
 					"description": "Author name to include in the header"
 				},
-				"fileHeaderGenerator.email": {
+				"smartFileHeaderGenerator.email": {
+				"order": 2,
 				"type": "string",
 				"default": "",
 				"description": "Email address for author (fallback if git email is not available)"
 				},
-				"fileHeaderGenerator.license": {
+				"smartFileHeaderGenerator.companyName": {
+					"order": 3,
 					"type": "string",
-					"default": "MIT",
-					"description": "License type (e.g., MIT, Apache-2.0, GPL-3.0)"
+					"default": "",
+					"description": "Company or organization name for copyright line"
 				},
-				"fileHeaderGenerator.autoInsertOnCreate": {
+				"smartFileHeaderGenerator.autoInsertOnCreate": {
+					"order": 4,
 					"type": "boolean",
 					"default": true,
 					"description": "Automatically insert header when a new file is created"
 				},
-				"fileHeaderGenerator.autoUpdateDate": {
+				"smartFileHeaderGenerator.autoUpdateDate": {
+					"order": 5,
 					"type": "boolean",
 					"default": true,
 					"description": "Automatically update the last modified date on save"
 				},
-				"fileHeaderGenerator.dateFormat": {
+				"smartFileHeaderGenerator.dateFormat": {
+					"order": 6,
 					"type": "string",
 					"default": "MMM DD, YYYY hh:mm AM/PM",
 					"enum": [
@@ -100,31 +106,36 @@
 					],
 					"description": "Date format for header timestamps"
 				},
-				"fileHeaderGenerator.includeDescription": {
-					"type": "boolean",
-					"default": true,
-					"description": "Include a description placeholder in the header"
-				},
-				"fileHeaderGenerator.customTemplate": {
-					"type": "string",
-					"default": "",
-					"description": "Custom header template. Use {{author}}, {{date}}, {{license}}, {{filename}}, {{description}} as placeholders."
-				},
-				"fileHeaderGenerator.companyName": {
-					"type": "string",
-					"default": "",
-					"description": "Company or organization name for copyright line"
-				},
-				"fileHeaderGenerator.useGit": {
+				"smartFileHeaderGenerator.useGit": {
+					"order": 7,
 					"type": "boolean",
 					"default": true,
 					"description": "When enabled and git is available, git user.name and user.email always take priority over VS Code settings. When git is unavailable, VS Code settings are used as fallback with a one-time warning."
 				},
-				"fileHeaderGenerator.excludeLanguages": {
+				"smartFileHeaderGenerator.customTemplate": {
+					"order": 8,
+					"type": "string",
+					"default": "",
+					"description": "Custom header template. Use {{author}}, {{date}}, {{license}}, {{filename}}, {{description}} as placeholders."
+				},
+				"smartFileHeaderGenerator.excludeLanguages": {
+					"order": 9,
 					"type": "array",
 					"items": { "type": "string" },
 					"default": ["plaintext", "json", "markdown"],
 					"description": "Language IDs for which auto-insert and manual insert are skipped. Uses VS Code language identifiers (e.g. 'plaintext', 'json', 'markdown')."
+				},
+				"smartFileHeaderGenerator.includeDescription": {
+					"order": 10,
+					"type": "boolean",
+					"default": true,
+					"description": "Include a description placeholder in the header"
+				},
+				"smartFileHeaderGenerator.license": {
+					"order": 11,
+					"type": "string",
+					"default": "MIT",
+					"description": "License type (e.g., MIT, Apache-2.0, GPL-3.0)"
 				}
 			}
 		}

@@ -324,12 +324,15 @@ function render(lines, style) {
 ========================= */
 function insertHeader(editor) {
   const doc      = editor.document;
-  const vsConfig = vscode.workspace.getConfiguration('fileHeaderGenerator');
+  const vsConfig = vscode.workspace.getConfiguration('smartFileHeaderGenerator');
   const resolved = resolveConfig(vsConfig);
 
   if (resolved.excludeLanguages.includes(doc.languageId)) return;
-  if (doc.getText().trim() !== '') return;
   if (hasHeader(doc)) return;
+
+  const text = doc.getText().trim();
+  const onlyPackage = doc.languageId === 'go' && /^package\s+\w+\s*$/.test(text);
+  if (text !== '' && !onlyPackage) return;
 
   const header = buildHeader(doc, resolved);
   if (!header) return;
@@ -349,7 +352,7 @@ function activate(context) {
 
   // MANUAL INSERT — re-reads config on each call (BUG-5 fix)
   const insertCmd = vscode.commands.registerCommand(
-    'fileHeaderGenerator.insertHeader',
+    'smartFileHeaderGenerator.insertHeader',
     () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
@@ -362,12 +365,12 @@ function activate(context) {
 
   // UPDATE DATE — restored (BUG-2 fix)
   const updateCmd = vscode.commands.registerCommand(
-    'fileHeaderGenerator.updateDate',
+    'smartFileHeaderGenerator.updateDate',
     () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) return;
 
-      const vsConfig = vscode.workspace.getConfiguration('fileHeaderGenerator');
+      const vsConfig = vscode.workspace.getConfiguration('smartFileHeaderGenerator');
       const resolved = resolveConfig(vsConfig);
       const dateStr  = formatDate(new Date(), resolved.dateFormat);
       const edit     = findDateLineEdit(editor.document, dateStr);
@@ -383,9 +386,11 @@ function activate(context) {
 
   // AUTO INSERT — uri.scheme guard + excludeLanguages (BUG-4 fix)
   const autoInsert = vscode.workspace.onDidOpenTextDocument(doc => {
-    const vsConfig = vscode.workspace.getConfiguration('fileHeaderGenerator');
+    const vsConfig = vscode.workspace.getConfiguration('smartFileHeaderGenerator');
     if (!vsConfig.get('autoInsertOnCreate')) return;
-    if (doc.uri.scheme !== 'untitled' && doc.getText().trim() !== '') return;
+    const _text = doc.getText().trim();
+    const _onlyPackage = doc.languageId === 'go' && /^package\s+\w+\s*$/.test(_text);
+    if (doc.uri.scheme !== 'untitled' && _text !== '' && !_onlyPackage) return;
 
     setTimeout(() => {
       const editor = vscode.window.visibleTextEditors.find(e => e.document === doc);
@@ -396,7 +401,7 @@ function activate(context) {
 
   // AUTO UPDATE @modified ON SAVE
   const autoUpdate = vscode.workspace.onWillSaveTextDocument(event => {
-    const vsConfig = vscode.workspace.getConfiguration('fileHeaderGenerator');
+    const vsConfig = vscode.workspace.getConfiguration('smartFileHeaderGenerator');
     if (!vsConfig.get('autoUpdateDate')) return;
     if (!hasHeader(event.document)) return;
 
