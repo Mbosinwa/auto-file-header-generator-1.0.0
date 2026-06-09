@@ -1,0 +1,138 @@
+{
+	"name": "m27-file-header-generator",
+	"displayName": "File Header Generator - Auto Insert Header Comments",
+	"description": "Automatically insert header comments when creating new files. Supports 20+ languages with correct comment syntax (// # -- /* */ etc). Customizable templates with author, date, license, and description fields.",
+	"version": "1.0.0",
+	"publisher": "miccho27",
+	"engines": {
+		"vscode": "^1.80.0"
+	},
+	"categories": [
+		"Other",
+		"Snippets",
+		"Programming Languages",
+		"Formatters"
+	],
+	"keywords": [
+		"header",
+		"file header",
+		"comment header",
+		"template",
+		"license header",
+		"copyright",
+		"boilerplate",
+		"auto header",
+		"code documentation",
+		"file template"
+	],
+	"icon": "icon.png",
+	"galleryBanner": {
+		"color": "#1e1e2e",
+		"theme": "dark"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/tmizuno27/claude-code"
+	},
+	"activationEvents": [
+		"onStartupFinished"
+	],
+	"main": "./extension.js",
+	"contributes": {
+		"commands": [
+			{
+				"command": "fileHeaderGenerator.insertHeader",
+				"title": "Insert File Header",
+				"category": "File Header"
+			},
+			{
+				"command": "fileHeaderGenerator.updateDate",
+				"title": "Update Last Modified Date",
+				"category": "File Header"
+			}
+		],
+		"configuration": {
+			"title": "File Header Generator",
+			"properties": {
+				"fileHeaderGenerator.author": {
+					"type": "string",
+					"default": "",
+					"description": "Author name to include in the header"
+				},
+				"fileHeaderGenerator.email": {
+				"type": "string",
+				"default": "",
+				"description": "Email address for author (fallback if git email is not available)"
+				},
+				"fileHeaderGenerator.license": {
+					"type": "string",
+					"default": "MIT",
+					"description": "License type (e.g., MIT, Apache-2.0, GPL-3.0)"
+				},
+				"fileHeaderGenerator.autoInsertOnCreate": {
+					"type": "boolean",
+					"default": true,
+					"description": "Automatically insert header when a new file is created"
+				},
+				"fileHeaderGenerator.autoUpdateDate": {
+					"type": "boolean",
+					"default": true,
+					"description": "Automatically update the last modified date on save"
+				},
+				"fileHeaderGenerator.dateFormat": {
+					"type": "string",
+					"default": "MMM DD, YYYY hh:mm AM/PM",
+					"enum": [
+						"YYYY-MM-DD",
+						"MM/DD/YYYY",
+						"DD/MM/YYYY",
+						"YYYY/MM/DD",
+						"MMM DD, YYYY hh:mm AM/PM",
+						"YYYY-MM-DD hh:mm AM/PM"
+					],
+					"enumDescriptions": [
+						"2026-06-09",
+						"06/09/2026",
+						"09/06/2026",
+						"2026/06/09",
+						"Jun 09, 2026 03:45 PM",
+						"2026-06-09 03:45 PM"
+					],
+					"description": "Date format for header timestamps"
+				},
+				"fileHeaderGenerator.includeDescription": {
+					"type": "boolean",
+					"default": true,
+					"description": "Include a description placeholder in the header"
+				},
+				"fileHeaderGenerator.customTemplate": {
+					"type": "string",
+					"default": "",
+					"description": "Custom header template. Use {{author}}, {{date}}, {{license}}, {{filename}}, {{description}} as placeholders."
+				},
+				"fileHeaderGenerator.companyName": {
+					"type": "string",
+					"default": "",
+					"description": "Company or organization name for copyright line"
+				},
+				"fileHeaderGenerator.useGit": {
+					"type": "boolean",
+					"default": true,
+					"description": "When enabled and git is available, git user.name and user.email always take priority over VS Code settings. When git is unavailable, VS Code settings are used as fallback with a one-time warning."
+				},
+				"fileHeaderGenerator.excludeLanguages": {
+					"type": "array",
+					"items": { "type": "string" },
+					"default": ["plaintext", "json", "markdown"],
+					"description": "Language IDs for which auto-insert and manual insert are skipped. Uses VS Code language identifiers (e.g. 'plaintext', 'json', 'markdown')."
+				}
+			}
+		}
+	},
+	"license": "MIT",
+	"__metadata": {
+		"installedTimestamp": 1781009544329,
+		"targetPlatform": "undefined",
+		"size": 22844
+	}
+}
