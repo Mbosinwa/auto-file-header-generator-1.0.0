@@ -121,13 +121,28 @@ function getWorkspaceFolder(doc) {
   return vscode.workspace.getWorkspaceFolder(doc.uri)?.uri.fsPath;
 }
 
-function getProjectName(workspace) {
-  const goModPath = path.join(workspace, 'go.mod');
+/* =========================
+   PACKAGE NAME (language-smart)
+========================= */
+function getPackageName(languageId, workspace) {
+  if (languageId === 'go') {
+    const goModPath = path.join(workspace, 'go.mod');
+    if (fs.existsSync(goModPath)) {
+      const content = fs.readFileSync(goModPath, 'utf8');
+      const match = content.match(/module\s+(.+)/);
+      if (match) return match[1].trim().split('/').pop();
+    }
+  }
 
-  if (fs.existsSync(goModPath)) {
-    const content = fs.readFileSync(goModPath, 'utf8');
-    const match = content.match(/module\s+(.+)/);
-    if (match) return match[1].split('/').pop();
+  const jsFamily = ['javascript', 'typescript', 'javascriptreact', 'typescriptreact'];
+  if (jsFamily.includes(languageId)) {
+    const pkgPath = path.join(workspace, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+        if (pkg.name) return pkg.name.replace(/^@[^/]+\//, '');
+      } catch { }
+    }
   }
 
   return path.basename(workspace);
@@ -183,7 +198,7 @@ function buildHeader(doc, config) {
   const filename = path.basename(doc.uri.fsPath);
   const style = COMMENT_STYLES[doc.languageId] || COMMENT_STYLES.default;
 
-  const projectName = getProjectName(workspace);
+  const packageName = getPackageName(doc.languageId, workspace);
 
   // Git + Config fallback chain
   const gitName = getGitAuthor();
@@ -201,7 +216,7 @@ function buildHeader(doc, config) {
 
   const lines = [];
 
-  lines.push(`@package ${projectName} (${new Date().getFullYear()})`);
+  lines.push(`@package ${packageName} (${new Date().getFullYear()})`);
   lines.push(`@file    ${filename}`);
   lines.push(`@author  ${author} <${email}>`);
   lines.push(`@license ${license}`);
