@@ -199,10 +199,10 @@ function findDateLineEdit(document, dateStr) {
     if (!lineText.includes('@modified') && !lineText.includes('@date')) continue;
 
     const match = lineText.match(
-      /(\w{3}\s+\d{2},\s+\d{4}\s+\d{2}:\d{2}\s+[AP]M|\d{4}[-/]\d{2}[-/]\d{2}(?:\s+\d{2}:\d{2}\s+[AP]M)?|\d{2}[/]\d{2}[/]\d{4})/
+      /(\w{3}\s+\d{2},\s+\d{4},?\s+\d{2}:\d{2}\s+[AP]M|\d{4}[-/]\d{2}[-/]\d{2}(?:\s+\d{2}:\d{2}\s+[AP]M)?|\d{2}[/]\d{2}[/]\d{4})/
     );
     if (match) {
-      const startIdx = lineText.indexOf(match[0]);
+      const startIdx = match.index;
       const range    = new vscode.Range(i, startIdx, i, startIdx + match[0].length);
       return new vscode.TextEdit(range, dateStr);
     }
@@ -219,7 +219,7 @@ function findFileLineEdit(document, newName) {
     const lineText = document.lineAt(i).text;
     const match    = lineText.match(/@file\s+(\S+)/);
     if (match) {
-      const startIdx = lineText.indexOf(match[1]);
+      const startIdx = match.index + match[0].length - match[1].length;
       const range    = new vscode.Range(i, startIdx, i, startIdx + match[1].length);
       return new vscode.TextEdit(range, newName);
     }
