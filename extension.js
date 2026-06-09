@@ -107,18 +107,18 @@ function safeGit(cmd) {
 }
 
 function getGitAuthor() {
-  return safeGit('git config user.name');
+  return safeGit('git config --local user.name') || safeGit('git config user.name');
 }
 
 function getGitEmail() {
-  return safeGit('git config user.email');
+  return safeGit('git config --local user.email') || safeGit('git config user.email');
 }
 
 /* =========================
    WORKSPACE / PROJECT NAME
 ========================= */
-function getWorkspaceRoot() {
-  return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+function getWorkspaceFolder(doc) {
+  return vscode.workspace.getWorkspaceFolder(doc.uri)?.uri.fsPath;
 }
 
 function getProjectName(workspace) {
@@ -177,7 +177,7 @@ function hasHeader(doc) {
    HEADER BUILDER
 ========================= */
 function buildHeader(doc, config) {
-  const workspace = getWorkspaceRoot();
+  const workspace = getWorkspaceFolder(doc);
   if (!workspace) return null;
 
   const filename = path.basename(doc.uri.fsPath);
